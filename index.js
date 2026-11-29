@@ -375,11 +375,25 @@ class JoystickClient {
         const args = {
           streamer: data.who || 'Unknown',
           viewers: data.number_of_viewers || data.viewer_count || data.viewers || 0,
+          text: msg.text || '',
           channelId,
           platform: 'joystick'
         };
         logger.info(`${args.streamer} dropped in with ${args.viewers} viewers`);
         streamerBotClient.triggerEvent('JoystickTV_DropIn', args);
+        break;
+      }
+
+      case 'milestone_completed': {
+        const args = {
+          user: data.who || 'Unknown',
+          title: data.title || '',
+          amount: data.amount || 0,
+          channelId,
+          platform: 'joystick'
+        };
+        logger.info(`Milestone completed: ${args.title} by ${args.user} (${args.amount})`);
+        streamerBotClient.triggerEvent('JoystickTV_MilestoneCompleted', args);
         break;
       }
 
@@ -808,7 +822,8 @@ class StreamerBotClient {
       'JoystickTV_TipGoalMet',
       'JoystickTV_SubscriberOnlyStarted',
       'JoystickTV_UserEntered',
-      'JoystickTV_UserLeft'
+      'JoystickTV_UserLeft',
+      'JoystickTV_MilestoneCompleted'
     ];
 
     const missingActions = requiredActions.filter(
@@ -1283,17 +1298,33 @@ app.post('/api/test/stream-resuming', (req, res) => {
 });
 
 app.post('/api/test/drop-in', (req, res) => {
-  const { streamer, viewers } = req.body;
-  
+  const { streamer, viewers, text } = req.body;
+
   const args = {
     streamer: streamer || 'TestStreamer',
     viewers: viewers || 25,
+    text: text || `${streamer || 'TestStreamer'} and friends dropped in!`,
     platform: 'joystick_test'
   };
-  
+
   streamerBotClient.triggerEvent('JoystickTV_DropIn', args);
   logger.info(`Test trigger: ${args.streamer} dropped in with ${args.viewers} viewers`);
   res.json({ success: true, event: 'JoystickTV_DropIn', args });
+});
+
+app.post('/api/test/milestone', (req, res) => {
+  const { user, title, amount } = req.body;
+
+  const args = {
+    user: user || 'TestUser',
+    title: title || 'Test Milestone',
+    amount: amount || 2000,
+    platform: 'joystick_test'
+  };
+
+  streamerBotClient.triggerEvent('JoystickTV_MilestoneCompleted', args);
+  logger.info(`Test trigger: Milestone "${args.title}" completed by ${args.user}`);
+  res.json({ success: true, event: 'JoystickTV_MilestoneCompleted', args });
 });
 
 // Helper: get a valid access token for the first connected channel, refreshing if needed
